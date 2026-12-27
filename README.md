@@ -21,3 +21,5 @@ IPA chưa ký nên cần cài bằng AltStore, SideStore hoặc ESign
 (các công cụ này sẽ ký lại bằng Apple ID của bạn).
 
 > Lưu ý: nếu GitHub Actions không kiếm được runner macOS (lỗi hạ tầng), cứ push lại hoặc bấm Re-run để build lại.
+
+Bản web chơi thử: https://5jw4ck2ry5-cmd.github.io/Checklivefb/
