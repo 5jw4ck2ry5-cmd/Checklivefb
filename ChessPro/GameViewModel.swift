@@ -1,6 +1,13 @@
+import AudioToolbox
 import Foundation
 import SwiftUI
 import UIKit
+
+struct GhostPiece: Identifiable {
+    let id = UUID()
+    let piece: Piece
+    let square: Int
+}
 
 struct MovePair: Identifiable {
     let number: Int
@@ -34,6 +41,10 @@ final class GameViewModel: ObservableObject {
     @Published var difficulty = 2 // 1 = Dễ, 2 = Trung bình, 3 = Khó
     @Published var showSuggestion = true
     @Published var pendingPromotion: [Move] = []
+    @Published var capturedGhost: GhostPiece? = nil
+    @Published var justMovedSquare: Int? = nil
+    @Published var confettiTrigger = 0
+    @Published var moveCount = 0
 
     let playerColor: ChessColor = .white
     private var analysisGeneration = 0
@@ -141,6 +152,40 @@ final class GameViewModel: ObservableObject {
         }
     }
 
+    /// Select a piece (used when a drag begins).
+    func select(square: Int) {
+        guard !isThinking, pendingPromotion.isEmpty, !position.isGameOver else { return }
+        if playAgainstAI, position.turn != playerColor { return }
+        if let piece = position.piece(at: square), piece.color == position.turn {
+            withAnimation(.spring(response: 0.3, dampingFraction: 0.7)) {
+                selected = square
+            }
+        }
+    }
+
+    /// Attempt a drag-and-drop move. Returns true when the move was accepted
+    /// (or a promotion picker was opened).
+    @discardableResult
+    func attemptMove(from: Int, to: Int) -> Bool {
+        guard !isThinking, pendingPromotion.isEmpty, !position.isGameOver else { return false }
+        if playAgainstAI, position.turn != playerColor { return false }
+        if from == to {
+            select(square: from)
+            return true
+        }
+        let candidates = position.legalMoves(from: from).filter { $0.to == to }
+        guard !candidates.isEmpty else {
+            UINotificationFeedbackGenerator().notificationOccurred(.error)
+            return false
+        }
+        if candidates.count > 1 {
+            pendingPromotion = candidates
+        } else {
+            makeMove(candidates[0])
+        }
+        return true
+    }
+
     func choosePromotion(_ type: PieceType) {
         guard let move = pendingPromotion.first(where: { $0.promotion == type }) else { return }
         pendingPromotion = []
@@ -156,7 +201,24 @@ final class GameViewModel: ObservableObject {
         let captured = position.capturedPiece(by: move)
         history.append(HistoryEntry(positionBefore: position, move: move,
                                     notation: notation, captured: captured))
-        withAnimation(.spring(response: 0.45, dampingFraction: 0.85)) {
+        if let captured {
+            capturedGhost = GhostPiece(piece: captured, square: move.to)
+            let ghostID = capturedGhost?.id
+            Task {
+                try? await Task.sleep(nanoseconds: 850_000_000)
+                if capturedGhost?.id == ghostID { capturedGhost = nil }
+            }
+        }
+        moveCount += 1
+        justMovedSquare = move.to
+        let movedSquare = move.to
+        Task {
+            try? await Task.sleep(nanoseconds: 750_000_000)
+            if justMovedSquare == movedSquare {
+                withAnimation(.easeOut(duration: 0.3)) { justMovedSquare = nil }
+            }
+        }
+        withAnimation(.spring(response: 0.6, dampingFraction: 0.78)) {
             position = position.applying(move)
             lastMove = move
             selected = nil
@@ -164,15 +226,26 @@ final class GameViewModel: ObservableObject {
             hintNotation = nil
             principalVariation = []
         }
+        if move.promotion != nil {
+            confettiTrigger += 1
+        }
         if captured != nil {
-            UIImpactFeedbackGenerator(style: .medium).impactOccurred()
+            UIImpactFeedbackGenerator(style: .heavy).impactOccurred()
+            AudioServicesPlaySystemSound(1156)
         } else {
-            UIImpactFeedbackGenerator(style: .light).impactOccurred()
+            UIImpactFeedbackGenerator(style: .medium).impactOccurred()
+            AudioServicesPlaySystemSound(1104)
+        }
+        if position.isInCheck(position.turn), !position.isGameOver {
+            UINotificationFeedbackGenerator().notificationOccurred(.warning)
         }
 
         if position.isGameOver {
             refreshAnalysis()
             UINotificationFeedbackGenerator().notificationOccurred(.success)
+            if case .checkmate = position.status {
+                confettiTrigger += 1
+            }
             return
         }
         if playAgainstAI, position.turn != playerColor {
@@ -199,6 +272,8 @@ final class GameViewModel: ObservableObject {
             hintNotation = nil
             principalVariation = []
             pendingPromotion = []
+            capturedGhost = nil
+            justMovedSquare = nil
         }
         refreshAnalysis()
     }
@@ -217,6 +292,9 @@ final class GameViewModel: ObservableObject {
             pendingPromotion = []
             evaluationCP = 0
             mateIn = nil
+            capturedGhost = nil
+            justMovedSquare = nil
+            moveCount = 0
         }
         refreshAnalysis()
     }

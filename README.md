@@ -8,7 +8,7 @@ App cờ vua iOS viết bằng SwiftUI, build IPA tự động bằng GitHub Act
 - Engine cờ vua tự viết: alpha-beta pruning + quiescence search, bảng điểm vị trí quân
 - **Đánh giá thế cờ** theo thời gian thực (thanh eval + điểm số)
 - **Gợi ý nước đi tốt nhất** kèm mũi tên trên bàn cờ và diễn biến dự kiến
-- Animation di chuyển quân mượt, highlight nước hợp lệ / nước vừa đi / chiếu
+- Animation tùm lum: kéo-thả quân, quân nảy khi đáp xuống, hiệu ứng nổ khi ăn quân, confetti khi phong cấp/chiếu hết, mũi tên gợi ý chạy nét đứt, nền chuyển động với quân cờ bay, 4 theme bàn cờ
 - Đầy đủ luật: nhập thành, bắt tốt qua đường, phong cấp, chiếu hết, hòa
 - Lịch sử nước đi, quân đã ăn, chênh lệch vật chất, đi lại (undo), lật bàn
 
