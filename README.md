@@ -19,3 +19,5 @@ build bản Release không ký và đăng file `ChessPro-unsigned.ipa` ở mục
 
 IPA chưa ký nên cần cài bằng AltStore, SideStore hoặc ESign
 (các công cụ này sẽ ký lại bằng Apple ID của bạn).
+
+> Lưu ý: nếu GitHub Actions không kiếm được runner macOS (lỗi hạ tầng), cứ push lại hoặc bấm Re-run để build lại.
